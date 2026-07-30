@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateConfig } = require('../lib/config-schema.js');
 
-const current = () => ({ overlay_accent_color: '#112233', osu_client_secret: 'secret', osu_client_id: '123', display_seconds: 20 });
+const current = () => ({ overlay_accent_color: '#112233', osu_client_secret: 'secret', osu_client_id: '123', twitch_oauth_token: 'twitch-secret', display_seconds: 20 });
 
 test('validateConfig borne display_seconds entre 5 et 120', () => {
   assert.equal(validateConfig({ display_seconds: 1 }, current()).display_seconds, 5);
@@ -25,4 +25,22 @@ test('validateConfig remet les bornes d’étoiles dans l’ordre', () => {
 
 test('validateConfig rejette un client_id non numérique', () => {
   assert.equal(validateConfig({ osu_client_id: '12abc' }, current()).osu_client_id, '123');
+});
+
+test('validateConfig accepte la sortie Twitch et conserve un token vide', () => {
+  const result = validateConfig({ output_destination: 'twitch', twitch_channel: '#Ma_Chaine', twitch_oauth_token: '' }, current());
+  assert.equal(result.output_destination, 'twitch');
+  assert.equal(result.twitch_channel, 'ma_chaine');
+  assert.equal(result.twitch_oauth_token, 'twitch-secret');
+});
+
+test('validateConfig préserve les champs absents lors d’une mise à jour partielle', () => {
+  const result = validateConfig({ output_destination: 'overlay' }, { ...current(), current_rank: 1234, goals: ['FC'] });
+  assert.equal(result.current_rank, 1234);
+  assert.deepEqual(result.goals, ['FC']);
+});
+
+test('validateConfig permet de forcer le coach en français', () => {
+  assert.equal(validateConfig({ language: 'fr' }, { ...current(), language: 'auto' }).language, 'fr');
+  assert.equal(validateConfig({ language: 'auto' }, { ...current(), language: 'fr' }).language, 'auto');
 });

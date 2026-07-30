@@ -2,6 +2,26 @@
 
 Les changements importants de TOSU AI Coach sont documentés ici.
 
+## 0.4.0 — 2026-07-30
+
+### Ajouté
+
+- Sortie du coach au choix dans l’overlay TOSU ou directement dans le chat Twitch.
+- Connexion Twitch simplifiée avec OAuth Device Code, détection automatique du compte et renouvellement des jetons.
+- Découpage anti-spam des conseils longs dans Twitch ; le mode Roast reste volontairement dans un seul message.
+- Sélecteur de langue indépendant de la langue de Windows.
+- Personnalité « Roast sanglant » dédiée au divertissement, avec mémoire des huit dernières sorties pour varier les blagues.
+
+### Modifié
+
+- Le mode Roast utilise un prompt indépendant du coaching : aucun conseil, un seul message court et une limite stricte de 500 caractères.
+- Les secrets Twitch sont stockés localement, masqués dans l’API et exclus des logs.
+- Les mises à jour partielles de configuration préservent désormais les champs non envoyés.
+
+### Tests
+
+- Couverture portée à 105 tests, incluant OAuth Twitch, renouvellement, découpage des messages, choix de langue et règles du mode Roast.
+
 ## 0.3.1 — 2026-07-22
 
 ### Corrigé

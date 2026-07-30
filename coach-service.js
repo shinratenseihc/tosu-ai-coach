@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const osuApi = require('./osu-api.js');
 const { createAiProviders } = require('./lib/ai-providers.js');
-const { buildPrompt, buildSelectionPrompt, clampReport, coachingKnowledge, personalityInstruction, removeUnscheduledBreakAdvice } = require('./lib/coaching.js');
+const { buildPrompt, buildSelectionPrompt, clampReport, coachingKnowledge, personalityInstruction, removeUnscheduledBreakAdvice, reportLimit } = require('./lib/coaching.js');
 const stats = require('./lib/stats.js');
 const { createStorage } = require('./lib/storage.js');
 const { createGameMonitor } = require('./lib/game-monitor.js');
@@ -16,19 +16,25 @@ const { createRunTracker, summarizeRunIncidents } = require('./lib/run-analysis.
 const { communityMood } = require('./lib/community-mood.js');
 const { validateConfig } = require('./lib/config-schema.js');
 const { createCoachState } = require('./lib/coach-state.js');
+const { createTwitchChat } = require('./lib/twitch-chat.js');
+const { createTwitchAuth } = require('./lib/twitch-auth.js');
 
 const ROOT = __dirname;
 const DASHBOARD_DIR = path.join(ROOT, 'dashboard');
 const POWERSHELL = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
-const DEFAULT_CONFIG = { provider: 'auto', claude_first: true, language: 'auto', coach_name: 'Coach IA', personality: 'balanced', display_mode: 'timed', display_seconds: 20, overlay_accent_color: '#ff66aa', overlay_show_background: true, overlay_background_opacity: 100, overlay_show_logo: true, history_limit: 2000, session_gap_minutes: 90, pause_cooldown_minutes: 60, failure_pause_minutes: 15, failure_pause_attempts: 6, performance_pause_minutes: 30, max_report_chars: 1000, comfortable_stars: null, comfortable_stars_min: null, comfortable_stars_max: null, goals: [], weaknesses: [], current_rank: null, rank_goal: null, rank_region: '', osu_integration_enabled: false, osu_username: '', osu_client_id: '', osu_client_secret: '', osu_supporter: false, allow_online_recommendations: false, allow_knowledge_updates: false, tosu_url: 'http://127.0.0.1:24050', coach_port: 24051 };
+const DEFAULT_CONFIG = { provider: 'auto', claude_first: true, language: 'auto', coach_name: 'Coach IA', personality: 'balanced', output_destination: 'overlay', twitch_username: '', twitch_channel: '', twitch_oauth_token: '', twitch_refresh_token: '', display_mode: 'timed', display_seconds: 20, overlay_accent_color: '#ff66aa', overlay_show_background: true, overlay_background_opacity: 100, overlay_show_logo: true, history_limit: 2000, session_gap_minutes: 90, pause_cooldown_minutes: 60, failure_pause_minutes: 15, failure_pause_attempts: 6, performance_pause_minutes: 30, max_report_chars: 1000, comfortable_stars: null, comfortable_stars_min: null, comfortable_stars_max: null, goals: [], weaknesses: [], current_rank: null, rank_goal: null, rank_region: '', osu_integration_enabled: false, osu_username: '', osu_client_id: '', osu_client_secret: '', osu_supporter: false, allow_online_recommendations: false, allow_knowledge_updates: false, tosu_url: 'http://127.0.0.1:24050', coach_port: 24051 };
 const storage = createStorage({ rootDir: ROOT, defaultConfig: DEFAULT_CONFIG });
 storage.initialize();
 const STATE_PATH = storage.paths.state;
 const PROFILE_HISTORY_PATH = storage.paths.profileHistory;
 
+let publishCoachOutput = () => {};
 const coachState = createCoachState({
   initial: { status: 'idle', report: '', provider: '', record: null, visibleUntil: 0, updatedAt: Date.now() },
-  onChange: next => storage.saveState(next),
+  onChange: next => {
+    storage.saveState(next);
+    publishCoachOutput(next);
+  },
 });
 let busy = false;
 let lastFingerprint = '';
@@ -40,6 +46,7 @@ let cachedOsuClient = null;
 let cachedOsuClientKey = '';
 let dashboardLastSeenAt = 0;
 let dashboardOpenTimer = null;
+const recentRoasts = [];
 const runTracker = createRunTracker();
 let activeDifficultyProfile = null;
 let activeDifficultyBeatmapId = 0;
@@ -68,6 +75,10 @@ function log(message) {
   console.log(line);
   storage.appendLog(line);
 }
+
+const twitchChat = createTwitchChat({ getConfig: config, log });
+const twitchAuth = createTwitchAuth({ getConfig: config, saveConfig, syncChat: twitchChat.sync, log });
+publishCoachOutput = state => twitchChat.publish(state);
 
 const aiProviders = createAiProviders({ rootDir: ROOT, getConfig: config, log });
 const selectionAiProviders = createAiProviders({ rootDir: ROOT, getConfig: config, log: message => log(`Sélection IA : ${message}`) });
@@ -134,6 +145,7 @@ function saveConfig(next) {
 function updatePublicConfig(input) {
   const next = validateConfig(input, config());
   saveConfig(next);
+  twitchChat.sync();
   const snapshots = readJson(PROFILE_HISTORY_PATH, []);
   snapshots.push({ timestamp: new Date().toISOString(), current_rank: next.current_rank, rank_goal: next.rank_goal });
   storage.saveProfileHistory(snapshots);
@@ -356,8 +368,9 @@ function showMapSelection(data) {
 
 function promptFor(record, recent) {
   const language = resolveLanguage();
-  const memory = sessionMemory([...recent, record], config().session_gap_minutes);
-  return buildPrompt({ record, recent, config: config(), language, languageLabel: languageName(language), profile: playerProfile(), memory });
+  const memory = { ...sessionMemory([...recent, record], config().session_gap_minutes), recentRoasts: recentRoasts.slice(-8) };
+  const promptConfig = { ...config(), max_report_chars: reportLimit(config()) };
+  return buildPrompt({ record, recent, config: promptConfig, language, languageLabel: languageName(language), profile: playerProfile(), memory });
 }
 
 async function analyze(data, completion = 'finished') {
@@ -397,14 +410,19 @@ async function analyze(data, completion = 'finished') {
     const result = await aiProviders.runAi(promptFor(record, records.slice(0, -1)));
     if (generation !== analysisGeneration) return;
     const filtered = record.fatigueAdvice ? result.text : removeUnscheduledBreakAdvice(result.text);
-    coachState.set({ ...coachState.get(), status: 'ready', report: filtered || instantSummary(record, previous), provider: result.provider, visibleUntil: displayDeadline() });
+    const finalReport = clampReport(filtered || instantSummary(record, previous), reportLimit(config()));
+    coachState.set({ ...coachState.get(), status: 'ready', report: finalReport, provider: result.provider, visibleUntil: displayDeadline() });
+    if (config().personality === 'sarcastic' && finalReport) {
+      recentRoasts.push(finalReport);
+      if (recentRoasts.length > 8) recentRoasts.shift();
+    }
     if (completion === 'finished' && osuIntegrationReady()) {
       setTimeout(() => syncOsuProfile().then(profile => {
         if (generation !== analysisGeneration) return;
         const celebration = profileProgressSummary(profile.progress);
         if (!celebration) return;
         const current = coachState.get();
-        coachState.applyIfCurrent({ beatmapId: record.beatmapId }, { report: clampReport(`${current.report}${celebration}`, config().max_report_chars), visibleUntil: displayDeadline() });
+        coachState.applyIfCurrent({ beatmapId: record.beatmapId }, { report: clampReport(`${current.report}${celebration}`, reportLimit(config())), visibleUntil: displayDeadline() });
       }).catch(error => log(`Sync osu! après partie impossible : ${error.message}`)), 15000);
     }
   } catch (error) {
@@ -534,6 +552,11 @@ const server = createCoachServer({
     if (Date.now() - dashboardLastSeenAt >= 12000) log('Dashboard actif : heartbeat reçu');
     dashboardLastSeenAt = Date.now();
   },
+  getTwitchStatus: twitchChat.status,
+  testTwitch: twitchChat.testMessage,
+  startTwitchAuth: twitchAuth.start,
+  disconnectTwitch: twitchAuth.disconnect,
+  getTwitchAuthStatus: twitchAuth.status,
   log,
 });
 
@@ -552,6 +575,8 @@ function main() {
   }
   restoreLastReport();
   showSessionRecap();
+  twitchChat.sync();
+  twitchAuth.initialize().catch(error => log(`Twitch OAuth : ${error.message}`));
   if (osuIntegrationReady()) syncOsuProfile().catch(error => log(`Sync osu! au démarrage impossible : ${error.message}`));
   const port = Number(config().coach_port) || DEFAULT_CONFIG.coach_port;
   server.listen(port, '127.0.0.1', () => { log(`Coach API sur http://127.0.0.1:${port}`); gameMonitor.pollOsuProcess(); gameMonitor.pollTosu(); });

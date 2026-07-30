@@ -22,8 +22,11 @@ Avant même de lancer une map, il peut afficher son nombre de parties officiel o
 - Pote-commentateur génératif après 3 secondes sur la même map : réaction Claude/Codex courte, mise en cache pour la session et annulée immédiatement si la sélection change ou si la partie démarre.
 - Coaching court sur l’aim, la speed, la lecture, le rythme et la régularité.
 - Historique local, sessions, progression sur 7/30 jours et routine d’échauffement.
-- Six personnalités : équilibré, compagnon d’entraînement, bienveillant, sarcastique, compétiteur et analyste.
+- Six personnalités : équilibré, compagnon d’entraînement, bienveillant, roast sanglant, compétiteur et analyste.
 - Overlay portrait personnalisable : couleur, logo, opacité, affichage permanent ou temporisé.
+- Sortie au choix dans l’overlay TOSU ou dans le chat Twitch, avec token OAuth conservé localement.
+- Découpage automatique des conseils longs en plusieurs messages Twitch numérotés et espacés.
+- Langue du coach configurable indépendamment de la langue de Windows.
 - Annulation immédiate d’une génération devenue obsolète.
 - Fallback automatique entre Claude et Codex.
 - Tableau de bord strictement local sur `127.0.0.1`.
