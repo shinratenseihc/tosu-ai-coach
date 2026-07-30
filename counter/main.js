@@ -26,7 +26,7 @@ function autoScrollReport(){
 async function refresh(){
   try{
     const state=await fetch('http://127.0.0.1:24051/state',{cache:'no-store'}).then(r=>r.json());
-    const visible=state.gameStatus!=='offline'&&(Boolean(state.record)||state.status==='welcome')&&(state.displayMode==='always'||state.status==='analyzing'||Date.now()<Number(state.visibleUntil||0));
+    const visible=state.outputDestination!=='twitch'&&state.gameStatus!=='offline'&&(Boolean(state.record)||state.status==='welcome')&&(state.displayMode==='always'||state.status==='analyzing'||Date.now()<Number(state.visibleUntil||0));
     const labels={fr:'COACH IA',en:'AI COACH',de:'KI-COACH',es:'COACH IA',it:'COACH IA',pt:'COACH IA',ja:'AIコーチ',ko:'AI 코치',zh:'AI教练'};
     label.textContent=state.coachName||labels[state.language]||labels.en;
     const overlay=state.overlay||{};

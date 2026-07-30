@@ -20,12 +20,16 @@ async function withServer(run) {
   try { await run(url); } finally { await new Promise(resolve => server.close(resolve)); }
 }
 
-test('publicConfig ne renvoie jamais le secret osu!', () => {
-  const result = publicConfig({ coach_name: 'Coach', osu_client_secret: 'ultra-secret' });
+test('publicConfig ne renvoie jamais les secrets', () => {
+  const result = publicConfig({ coach_name: 'Coach', osu_client_secret: 'ultra-secret', twitch_oauth_token: 'twitch-secret', twitch_refresh_token: 'refresh-secret' });
   assert.equal(result.coach_name, 'Coach');
   assert.equal(result.osu_client_secret, '');
   assert.equal(result.osu_client_secret_set, true);
+  assert.equal(result.twitch_oauth_token, '');
+  assert.equal(result.twitch_oauth_token_set, true);
   assert.doesNotMatch(JSON.stringify(result), /ultra-secret/);
+  assert.doesNotMatch(JSON.stringify(result), /twitch-secret/);
+  assert.doesNotMatch(JSON.stringify(result), /refresh-secret/);
 });
 
 test('readRequestJson accepte un petit objet JSON', async () => {

@@ -8,6 +8,11 @@ Le fichier actif est `%LOCALAPPDATA%\TosuAICoach\config.json`, créé depuis `co
 | `claude_first` | `true` | Ordre du fallback en mode `auto` |
 | `language` | `auto` | Langue des réponses : `auto`, `fr`, `en`, `de`, `es`, etc. |
 | `coach_name` | `Coach IA` | Nom affiché dans l’overlay et utilisé par le coach |
+| `output_destination` | `overlay` | `overlay` affiche le coach dans TOSU ; `twitch` masque l’overlay et publie les conseils finalisés dans le chat |
+| `twitch_username` | `""` | Compte Twitch utilisé pour écrire dans le chat |
+| `twitch_channel` | `""` | Chaîne Twitch cible, sans `#` |
+| `twitch_oauth_token` | `""` | Token OAuth Twitch avec `chat:read` et `chat:edit`, stocké localement et masqué par l’API |
+| `twitch_refresh_token` | `""` | Jeton de renouvellement obtenu automatiquement par « Se connecter avec Twitch » et jamais exposé par l’API |
 | `personality` | `balanced` | `balanced`, `training_companion`, `supportive`, `sarcastic`, `competitive` ou `analyst` |
 | `display_mode` | `timed` | `timed` masque le panneau après le délai ; `always` le garde visible |
 | `display_seconds` | `20` | Durée d’affichage en mode temporisé, de 5 à 120 secondes |

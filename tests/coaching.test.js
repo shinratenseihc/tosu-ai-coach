@@ -1,11 +1,38 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildPrompt, buildSelectionPrompt, clampReport, coachingKnowledge, personalityInstruction, removeUnscheduledBreakAdvice } = require('../lib/coaching.js');
+const { buildPrompt, buildSelectionPrompt, clampReport, coachingKnowledge, personalityInstruction, removeUnscheduledBreakAdvice, reportLimit } = require('../lib/coaching.js');
 
 test('les personnalités restent distinctes et le compagnon privilégie le fun', () => {
   assert.match(personalityInstruction('analyst'), /factuel|données/);
   assert.match(personalityInstruction('training_companion'), /plaisir|fun|pote/);
   assert.notEqual(personalityInstruction('analyst'), personalityInstruction('sarcastic'));
+});
+
+test('le mode sarcastique impose un roast pur sans coaching', () => {
+  const instruction = personalityInstruction('sarcastic');
+  assert.match(instruction, /zéro coaching|zéro conseil/);
+  assert.match(instruction, /Liberté totale/);
+  assert.match(instruction, /différentes des précédents/);
+  assert.doesNotMatch(instruction, /affectueux/);
+});
+
+test('le prompt Roast sanglant exclut le prompt général de coaching', () => {
+  const prompt = buildPrompt({
+    record: { accuracy: 82.4, misses: 17, combo: 123, timing: null },
+    recent: [],
+    config: { coach_name: 'Roast', personality: 'sarcastic', max_report_chars: 1000 },
+    language: 'fr',
+    languageLabel: 'français',
+    profile: {},
+    memory: { recentRoasts: ['Ancienne blague à ne pas copier'] },
+  });
+  assert.match(prompt, /ZÉRO conseil/);
+  assert.match(prompt, /chiffres sont des munitions facultatives/);
+  assert.match(prompt, /maximum 320 caractères/);
+  assert.match(prompt, /Ancienne blague à ne pas copier/);
+  assert.match(prompt, /tu as transformé X en Y/);
+  assert.doesNotMatch(prompt, /Donne 1 ou 2 conseils/);
+  assert.doesNotMatch(prompt, /Commence par ce qui était bon/);
 });
 
 test('le prompt ne transmet pas l’UR au fournisseur IA', () => {
@@ -49,4 +76,10 @@ test('le prompt de sélection privilégie le pote commentateur sans commentaire 
 test('clampReport conserve la limite et le défaut existants', () => {
   assert.equal(clampReport('abcdef', 4), 'abcd');
   assert.equal(clampReport('abc', 0), 'abc');
+});
+
+test('le Roast sanglant est toujours limité à 500 caractères', () => {
+  assert.equal(reportLimit({ personality: 'sarcastic', max_report_chars: 1000 }), 500);
+  assert.equal(reportLimit({ personality: 'sarcastic', max_report_chars: 300 }), 300);
+  assert.equal(reportLimit({ personality: 'balanced', max_report_chars: 1000 }), 1000);
 });
