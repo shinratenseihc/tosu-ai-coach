@@ -9,6 +9,8 @@ Les changements importants de TOSU AI Coach sont documentés ici.
 - Onglet de découvertes en ligne basé sur la recherche officielle osu! API v2.
 - Recommandations limitées à la zone d’étoiles du joueur, avec exclusion des maps déjà jouées localement ou présentes dans son top 100.
 - Cache de dix minutes et consentement explicite dans le profil joueur.
+- Export et import portables des statistiques, de la progression et des réglages non secrets.
+- Sauvegarde automatique des données actuelles avant chaque import.
 
 ## 0.4.0 — 2026-07-30
 

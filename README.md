@@ -137,7 +137,7 @@ Sans cette intégration, la détection TOSU, l’historique local et le coaching
 
 ## Tableau de bord et données
 
-Le dashboard permet de configurer la personnalité, la zone d’étoiles, les objectifs, les points faibles, l’overlay, les fournisseurs et l’intégration osu!. Il affiche aussi les sessions, la progression, le diagnostic système et les découvertes de maps en ligne.
+Le dashboard permet de configurer la personnalité, la zone d’étoiles, les objectifs, les points faibles, l’overlay, les fournisseurs et l’intégration osu!. Il affiche aussi les sessions, la progression, le diagnostic système et les découvertes de maps en ligne. L’onglet **Sauvegarde** exporte et restaure les statistiques avant une réinstallation de Windows, sans inclure les secrets d’authentification.
 
 Les données privées résident dans :
 
