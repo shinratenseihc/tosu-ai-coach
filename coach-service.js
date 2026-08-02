@@ -198,7 +198,7 @@ function restoreLastReport() {
   } catch {}
   const record = records.at(-1);
   if (!record) return;
-  coachState.set({ status: 'ready', report: instantSummary(record, records.at(-2)), provider: 'Dernière analyse', record, visibleUntil: config().display_mode === 'always' ? Number.MAX_SAFE_INTEGER : 0 });
+  coachState.set({ status: 'ready', report: instantSummary(record, records.at(-2), Date.now(), config().personality), provider: 'Dernière analyse', record, visibleUntil: config().display_mode === 'always' ? Number.MAX_SAFE_INTEGER : 0 });
 }
 
 function playerProfile() {
@@ -424,13 +424,13 @@ async function analyze(data, completion = 'finished') {
   record.fatigueAdvice = stats.fatigueAdvice([...records, record], config());
   records.push(record);
   saveHistory(records);
-  coachState.set({ status: 'analyzing', report: instantSummary(record, previous), provider: '', record, visibleUntil: displayDeadline() });
+  coachState.set({ status: 'analyzing', report: instantSummary(record, previous, Date.now(), config().personality), provider: '', record, visibleUntil: displayDeadline() });
   log(`Analyse: ${record.artist} - ${record.title}`);
   try {
     const result = await aiProviders.runAi(promptFor(record, records.slice(0, -1)));
     if (generation !== analysisGeneration) return;
     const filtered = record.fatigueAdvice ? result.text : removeUnscheduledBreakAdvice(result.text);
-    const finalReport = clampReport(filtered || instantSummary(record, previous), reportLimit(config()));
+    const finalReport = clampReport(filtered || instantSummary(record, previous, Date.now(), config().personality), reportLimit(config()));
     coachState.set({ ...coachState.get(), status: 'ready', report: finalReport, provider: result.provider, visibleUntil: displayDeadline() });
     if (config().personality === 'sarcastic' && finalReport) {
       recentRoasts.push(finalReport);
@@ -567,7 +567,7 @@ const server = createCoachServer({
   getGameStatus: () => gameStatus,
   resolveLanguage,
   getHistory: history,
-  instantSummary,
+  instantSummary: (record, previous) => instantSummary(record, previous, Date.now(), config().personality),
   analyzeCurrent: () => {
     fetch(tosuApiUrl()).then(response => response.json()).then(data => analyze(data)).catch(error => log(`Analyse manuelle: ${error.message}`));
   },

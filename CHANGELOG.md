@@ -11,6 +11,7 @@ Les changements importants de TOSU AI Coach sont documentés ici.
 - Cache de dix minutes et consentement explicite dans le profil joueur.
 - Export et import portables des statistiques, de la progression et des réglages non secrets.
 - Sauvegarde automatique des données actuelles avant chaque import.
+- Personnalité Pote équilibré désormais sarcastique par paliers d’accuracy : léger dès 95%, plus mordant entre 90% et 95%, full force sous 90%, avec reconnaissance humoristique des gains de PP.
 
 ## 0.4.0 — 2026-07-30
 
