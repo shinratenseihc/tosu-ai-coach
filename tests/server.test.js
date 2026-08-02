@@ -11,6 +11,8 @@ async function withServer(run) {
     updateConfig: input => ({ ...input, osu_client_secret: 'secret' }),
     syncOsuProfile: async () => ({}),
     getSessions: () => [], getProgress: () => [], getWarmup: () => [], getRecommendations: async () => [{ id: 42, title: 'Map' }],
+    exportBackup: () => ({ format: 'tosu-ai-coach-backup', version: 1, history: [] }),
+    importBackup: backup => ({ historyCount: backup.history.length }),
     getState: () => state, setState: next => { state = next; }, getGameStatus: () => 'online',
     resolveLanguage: () => 'fr', getHistory: () => [], instantSummary: () => '',
     analyzeCurrent: () => {}, dashboardHeartbeat: () => {},
@@ -69,6 +71,18 @@ test('GET /api/recommendations renvoie les découvertes osu!', async () => {
     const response = await fetch(`${url}/api/recommendations`);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), [{ id: 42, title: 'Map' }]);
+  });
+});
+
+test('exporte puis importe une sauvegarde depuis une origine locale', async () => {
+  await withServer(async url => {
+    const exported = await fetch(`${url}/api/backup`);
+    assert.equal(exported.status, 200);
+    assert.match(exported.headers.get('content-disposition'), /attachment/);
+    assert.equal((await exported.json()).format, 'tosu-ai-coach-backup');
+    const imported = await fetch(`${url}/api/backup/import`, { method: 'POST', headers: { Origin: url, 'Content-Type': 'application/json' }, body: JSON.stringify({ history: [{ beatmapId: 1 }] }) });
+    assert.equal(imported.status, 200);
+    assert.equal((await imported.json()).result.historyCount, 1);
   });
 });
 

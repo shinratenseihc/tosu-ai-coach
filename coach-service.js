@@ -19,6 +19,7 @@ const { createCoachState } = require('./lib/coach-state.js');
 const { createTwitchChat } = require('./lib/twitch-chat.js');
 const { createTwitchAuth } = require('./lib/twitch-auth.js');
 const { selectRecommendations } = require('./lib/recommendations.js');
+const { createBackupManager } = require('./lib/backup.js');
 
 const ROOT = __dirname;
 const DASHBOARD_DIR = path.join(ROOT, 'dashboard');
@@ -26,6 +27,7 @@ const POWERSHELL = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.e
 const DEFAULT_CONFIG = { provider: 'auto', claude_first: true, language: 'auto', coach_name: 'Coach IA', personality: 'balanced', output_destination: 'overlay', twitch_username: '', twitch_channel: '', twitch_oauth_token: '', twitch_refresh_token: '', twitch_natural_messages: true, display_mode: 'timed', display_seconds: 20, overlay_accent_color: '#ff66aa', overlay_show_background: true, overlay_background_opacity: 100, overlay_show_logo: true, history_limit: 2000, session_gap_minutes: 90, pause_cooldown_minutes: 60, failure_pause_minutes: 15, failure_pause_attempts: 6, performance_pause_minutes: 30, max_report_chars: 1000, comfortable_stars: null, comfortable_stars_min: null, comfortable_stars_max: null, goals: [], weaknesses: [], current_rank: null, rank_goal: null, rank_region: '', osu_integration_enabled: false, osu_username: '', osu_client_id: '', osu_client_secret: '', osu_supporter: false, allow_online_recommendations: false, allow_knowledge_updates: false, tosu_url: 'http://127.0.0.1:24050', coach_port: 24051 };
 const storage = createStorage({ rootDir: ROOT, defaultConfig: DEFAULT_CONFIG });
 storage.initialize();
+const backupManager = createBackupManager({ storage });
 const STATE_PATH = storage.paths.state;
 const PROFILE_HISTORY_PATH = storage.paths.profileHistory;
 
@@ -558,6 +560,8 @@ const server = createCoachServer({
   getProgress: days => progressByDay(history(), days),
   getWarmup: () => warmupRecommendations(history()),
   getRecommendations: onlineRecommendations,
+  exportBackup: backupManager.exportData,
+  importBackup: backupManager.importData,
   getState: coachState.get,
   setState: coachState.set,
   getGameStatus: () => gameStatus,
