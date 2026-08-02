@@ -3,11 +3,12 @@ const displayCard = [...profileForm.querySelectorAll('.form-card')].find(card =>
 const twitchCard = document.createElement('article');
 twitchCard.className = 'form-card';
 twitchCard.innerHTML = `<h3>Sortie du coach</h3>
-  <p>Connecte Twitch une fois : le compte et la chaîne sont détectés automatiquement.</p>
+  <p>Choisis une seule destination. Connecte Twitch une fois : le compte et la chaîne sont détectés automatiquement.</p>
   <div class="grid">
     <label>Destination<select name="output_destination"><option value="overlay">Fenêtre TOSU</option><option value="twitch">Chat Twitch</option></select></label>
     <label>Chaîne cible<input name="twitch_channel" maxlength="25" placeholder="automatique après connexion"></label>
   </div>
+  <p id="destinationNotice" class="destination-notice"></p>
   <div class="save-row">
     <span id="twitchStatus">Non connecté à Twitch</span>
     <button type="button" id="twitchConnectButton">Se connecter avec Twitch</button>
@@ -18,9 +19,21 @@ profileForm.insertBefore(twitchCard, displayCard);
 
 let twitchPollTimer = null;
 
+function updateDestinationNotice() {
+  const twitch = profileForm.elements.output_destination.value === 'twitch';
+  const notice = document.getElementById('destinationNotice');
+  notice.classList.toggle('warning', twitch);
+  notice.textContent = twitch
+    ? 'Chat Twitch actif : la fenêtre Coach IA est volontairement masquée dans TOSU.'
+    : 'Fenêtre TOSU active : aucun message de coaching ne sera envoyé dans le chat Twitch.';
+}
+
+profileForm.elements.output_destination.onchange = updateDestinationNotice;
+
 async function loadTwitchSettings() {
   const [cfg, auth] = await Promise.all([api('/api/config'), api('/api/twitch/auth/status')]);
   profileForm.elements.output_destination.value = cfg.output_destination || 'overlay';
+  updateDestinationNotice();
   profileForm.elements.twitch_channel.value = cfg.twitch_channel || '';
   document.getElementById('twitchStatus').textContent = auth.message || 'Non connecté à Twitch';
   document.getElementById('twitchConnectButton').textContent = auth.state === 'authorized' ? 'Reconnecter Twitch' : 'Se connecter avec Twitch';

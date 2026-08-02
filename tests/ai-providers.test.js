@@ -43,6 +43,31 @@ test('le mode auto bascule sur Codex si Claude échoue', async () => {
   assert.match(logs[0], /Claude indisponible: quota/);
 });
 
+test('le mode auto évite temporairement un fournisseur déjà en échec', async () => {
+  const calls = [];
+  let clock = 1000;
+  const providers = createAiProviders({
+    rootDir: 'C:\\test',
+    getConfig: () => ({ provider: 'auto', claude_first: true, max_report_chars: 1000 }),
+    env: {},
+    fsImpl: { existsSync: () => false },
+    spawnSyncImpl: () => ({ status: 1, stdout: '' }),
+    now: () => clock,
+    failureCooldownMs: 5000,
+    runners: {
+      Claude: async () => { calls.push('Claude'); throw new Error('quota'); },
+      Codex: async () => { calls.push('Codex'); return 'OK'; },
+    },
+  });
+
+  await providers.runAi('premier');
+  await providers.runAi('deuxième');
+  assert.deepEqual(calls, ['Claude', 'Codex', 'Codex']);
+  clock += 5001;
+  await providers.runAi('troisième');
+  assert.deepEqual(calls, ['Claude', 'Codex', 'Codex', 'Claude', 'Codex']);
+});
+
 test('un fournisseur imposé ne déclenche aucun fallback', async () => {
   const calls = [];
   const providers = createAiProviders({
