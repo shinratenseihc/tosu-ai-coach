@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildPrompt, buildSelectionPrompt, clampReport, coachingKnowledge, personalityInstruction, removeUnscheduledBreakAdvice, reportLimit } = require('../lib/coaching.js');
+const { balancedToneInstruction, buildPrompt, buildSelectionPrompt, clampReport, coachingKnowledge, personalityInstruction, removeUnscheduledBreakAdvice, reportLimit } = require('../lib/coaching.js');
 
 test('les personnalités restent distinctes et le compagnon privilégie le fun', () => {
   assert.match(personalityInstruction('analyst'), /factuel|données/);
@@ -14,6 +14,27 @@ test('le mode sarcastique impose un roast pur sans coaching', () => {
   assert.match(instruction, /Liberté totale/);
   assert.match(instruction, /différentes des précédents/);
   assert.doesNotMatch(instruction, /affectueux/);
+});
+
+test('le pote équilibré change de force exactement aux seuils 90 et 95', () => {
+  assert.match(balancedToneInstruction({ accuracy: 89.99 }), /full force/);
+  assert.match(balancedToneInstruction({ accuracy: 90 }), /franc et drôle/);
+  assert.match(balancedToneInstruction({ accuracy: 94.99 }), /franc et drôle/);
+  assert.match(balancedToneInstruction({ accuracy: 95 }), /léger/);
+});
+
+test('le pote équilibré garde le sarcasme tout en reconnaissant un gain de PP', () => {
+  const instruction = balancedToneInstruction({ accuracy: 88, pp: 101.2, previousScore: { pp: 100 } });
+  assert.match(instruction, /full force/);
+  assert.match(instruction, /Gain réel de 1\.2 PP/);
+  assert.match(instruction, /pointe d’humour/);
+});
+
+test('le prompt équilibré transmet la règle de ton calculée', () => {
+  const prompt = buildPrompt({ record: { accuracy: 96, pp: 50, previousScore: { pp: 49 }, timing: null }, recent: [], config: { coach_name: 'Coach', personality: 'balanced', max_report_chars: 1000 }, language: 'fr', languageLabel: 'français', profile: {}, memory: {} });
+  assert.match(prompt, /balancedTone/);
+  assert.match(prompt, /Roast sarcastique léger/);
+  assert.match(prompt, /Gain réel de 1\.0 PP/);
 });
 
 test('le prompt Roast sanglant exclut le prompt général de coaching', () => {

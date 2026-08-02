@@ -27,6 +27,13 @@ test('instantSummary célèbre un petit gain de PP', () => {
   assert.match(instantSummary(current, { accuracy: 98, misses: 1, score: 1000, pp: 10 }, 0), /\+0\.1pp|fête/);
 });
 
+test('instantSummary applique les trois niveaux sarcastiques du pote équilibré', () => {
+  const base = { completion: 'finished', misses: 1, combo: 100, maxCombo: 200, score: 1000, pp: 10, timing: { average: 0 } };
+  assert.match(instantSummary({ ...base, accuracy: 95 }, null, 0, 'balanced'), /Run propre/);
+  assert.match(instantSummary({ ...base, accuracy: 90 }, null, 0, 'balanced'), /miniature YouTube/);
+  assert.match(instantSummary({ ...base, accuracy: 89.99 }, null, 0, 'balanced'), /sécurité enfant du roast/);
+});
+
 test('selectedMapSummary varie les découvertes et retire l’ancienne blague', () => {
   const first = selectedMapSummary({ beatmapId: 9, timestamp: '2026-07-21T12:00:00Z', totalAttempts: 0 }, 'training_companion');
   const second = selectedMapSummary({ beatmapId: 10, timestamp: '2026-07-21T12:00:01Z', totalAttempts: 0 }, 'training_companion');
