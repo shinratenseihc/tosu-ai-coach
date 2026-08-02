@@ -27,14 +27,27 @@ test('le pote équilibré garde le sarcasme tout en reconnaissant un gain de PP'
   const instruction = balancedToneInstruction({ accuracy: 88, pp: 101.2, previousScore: { pp: 100 } });
   assert.match(instruction, /full force/);
   assert.match(instruction, /Gain réel de 1\.2 PP/);
-  assert.match(instruction, /pointe d’humour/);
+  assert.match(instruction, /petit progrès validé/);
+});
+
+test('le pote équilibré augmente sa hype avec le gain de PP', () => {
+  const tone = gain => balancedToneInstruction({ accuracy: 96, pp: 100 + gain, previousScore: { pp: 100 } });
+  assert.match(tone(5), /sincèrement impressionné/);
+  assert.match(tone(10), /vraie hype/);
+  assert.match(tone(20), /très fier/);
+  assert.match(tone(50), /très fier/);
+  assert.match(tone(50.1), /complètement fou et surexcité/);
+});
+
+test('le pote équilibré n’invente aucun gain sans PP précédent', () => {
+  assert.doesNotMatch(balancedToneInstruction({ accuracy: 96, pp: 100 }), /Gain réel|Gain énorme|Gain monstrueux/);
 });
 
 test('le prompt équilibré transmet la règle de ton calculée', () => {
   const prompt = buildPrompt({ record: { accuracy: 96, pp: 50, previousScore: { pp: 49 }, timing: null }, recent: [], config: { coach_name: 'Coach', personality: 'balanced', max_report_chars: 1000 }, language: 'fr', languageLabel: 'français', profile: {}, memory: {} });
   assert.match(prompt, /balancedTone/);
   assert.match(prompt, /Roast sarcastique léger/);
-  assert.match(prompt, /Gain réel de 1\.0 PP/);
+  assert.match(prompt, /petit progrès validé/);
 });
 
 test('le prompt Roast sanglant exclut le prompt général de coaching', () => {
