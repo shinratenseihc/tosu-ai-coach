@@ -18,6 +18,7 @@ const { validateConfig } = require('./lib/config-schema.js');
 const { createCoachState } = require('./lib/coach-state.js');
 const { createTwitchChat } = require('./lib/twitch-chat.js');
 const { createTwitchAuth } = require('./lib/twitch-auth.js');
+const { selectRecommendations } = require('./lib/recommendations.js');
 
 const ROOT = __dirname;
 const DASHBOARD_DIR = path.join(ROOT, 'dashboard');
@@ -269,6 +270,22 @@ function profileProgressSummary(progress, personality = 'balanced') {
 
 function warmupRecommendations(items, profile = playerProfile()) {
   return recordFunctions.warmupRecommendations(items, profile);
+}
+
+async function onlineRecommendations() {
+  const cfg = config();
+  if (!cfg.allow_online_recommendations) throw new Error('active les recommandations en ligne dans le profil joueur');
+  if (!osuIntegrationReady(cfg)) throw new Error('intégration osu! non configurée');
+  const minStars = Number(cfg.comfortable_stars_min || cfg.comfortable_stars || 4);
+  const maxStars = Number(cfg.comfortable_stars_max || cfg.comfortable_stars || Math.max(minStars, 5.5));
+  const profile = cachedOsuProfile || await osuClient(cfg).fetchUser(String(cfg.osu_username).trim());
+  cachedOsuProfile = profile;
+  const [candidates, mostPlayed] = await Promise.all([
+    osuClient(cfg).searchRankedBeatmaps(minStars, maxStars),
+    osuClient(cfg).fetchUserMostPlayed(profile.id, 100),
+  ]);
+  const playedBeatmapIds = [...history().map(item => item.beatmapId), ...mostPlayed.map(item => item.beatmapId)];
+  return selectRecommendations(candidates, { minStars, maxStars, playedBeatmapIds, weaknesses: cfg.weaknesses, limit: 6 });
 }
 
 async function onlineBestForBeatmap(beatmapId) {
@@ -540,6 +557,7 @@ const server = createCoachServer({
   },
   getProgress: days => progressByDay(history(), days),
   getWarmup: () => warmupRecommendations(history()),
+  getRecommendations: onlineRecommendations,
   getState: coachState.get,
   setState: coachState.set,
   getGameStatus: () => gameStatus,
@@ -593,4 +611,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { ...stats, ...sessions, ...recordFunctions, removeUnscheduledBreakAdvice, personalityInstruction, warmupRecommendations, displayDeadline, coachingKnowledge, pickRank, osuIntegrationReady, promptFor, profileProgressSummary, restoreLastReport };
+module.exports = { ...stats, ...sessions, ...recordFunctions, removeUnscheduledBreakAdvice, personalityInstruction, warmupRecommendations, onlineRecommendations, displayDeadline, coachingKnowledge, pickRank, osuIntegrationReady, promptFor, profileProgressSummary, restoreLastReport };

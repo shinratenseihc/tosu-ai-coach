@@ -127,7 +127,7 @@ Au moins un fournisseur doit répondre. Sinon, relance `codex` ou `claude` dans 
 
 ## 5. Connexion osu! optionnelle
 
-L’intégration osu! récupère le profil public, le rank, les PP, les meilleurs scores publics, le compteur des maps les plus jouées, les zones d’échec de la difficulté et les commentaires publics du beatmapset. Ces derniers servent uniquement à calculer une ambiance anonyme et ne sont ni affichés ni conservés. Elle ne nécessite ni abonnement osu!supporter ni accès payant.
+L’intégration osu! récupère le profil public, le rank, les PP, les meilleurs scores publics, le compteur des maps les plus jouées, les zones d’échec de la difficulté et les commentaires publics du beatmapset. Avec un consentement séparé, elle propose aussi des beatmaps classées dans la zone d’étoiles du joueur en évitant son historique et son top joué. Les commentaires servent uniquement à calculer une ambiance anonyme et ne sont ni affichés ni conservés. Elle ne nécessite ni abonnement osu!supporter ni accès payant.
 
 Chaque utilisateur crée gratuitement sa propre application OAuth osu!, puis saisit son Client ID et son Client Secret dans le tableau de bord. Le secret reste local et n’est jamais renvoyé par l’API du coach.
 
@@ -137,7 +137,7 @@ Sans cette intégration, la détection TOSU, l’historique local et le coaching
 
 ## Tableau de bord et données
 
-Le dashboard permet de configurer la personnalité, la zone d’étoiles, les objectifs, les points faibles, l’overlay, les fournisseurs et l’intégration osu!. Il affiche aussi les sessions et la progression.
+Le dashboard permet de configurer la personnalité, la zone d’étoiles, les objectifs, les points faibles, l’overlay, les fournisseurs et l’intégration osu!. Il affiche aussi les sessions, la progression, le diagnostic système et les découvertes de maps en ligne.
 
 Les données privées résident dans :
 

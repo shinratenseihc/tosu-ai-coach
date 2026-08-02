@@ -10,7 +10,7 @@ async function withServer(run) {
     getConfig: () => ({ coach_port: 24051, coach_name: 'Coach', osu_client_secret: 'secret' }),
     updateConfig: input => ({ ...input, osu_client_secret: 'secret' }),
     syncOsuProfile: async () => ({}),
-    getSessions: () => [], getProgress: () => [], getWarmup: () => [],
+    getSessions: () => [], getProgress: () => [], getWarmup: () => [], getRecommendations: async () => [{ id: 42, title: 'Map' }],
     getState: () => state, setState: next => { state = next; }, getGameStatus: () => 'online',
     resolveLanguage: () => 'fr', getHistory: () => [], instantSummary: () => '',
     analyzeCurrent: () => {}, dashboardHeartbeat: () => {},
@@ -61,6 +61,14 @@ test('GET /api/diagnostics expose uniquement les états utiles', async () => {
     const response = await fetch(`${url}/api/diagnostics`);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { service: 'online', tosu: 'connected', osu: 'online', providers: { claude: true, codex: true }, twitch: { state: 'connected' }, outputDestination: 'twitch' });
+  });
+});
+
+test('GET /api/recommendations renvoie les découvertes osu!', async () => {
+  await withServer(async url => {
+    const response = await fetch(`${url}/api/recommendations`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), [{ id: 42, title: 'Map' }]);
   });
 });
 
