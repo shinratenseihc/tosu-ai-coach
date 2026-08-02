@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { clearTokenCache, createClient, normalizeScore, normalizeBeatmapPlaycount } = require('../osu-api');
+const { clearTokenCache, createClient, normalizeScore, normalizeBeatmapPlaycount, normalizeBeatmapSearch } = require('../osu-api');
 
 test('normalizeScore accepte le format de score osu! v2 moderne', () => {
   const score = normalizeScore({ total_score: 1234567, accuracy: 0.9876, max_combo: 500, pp: 123.4, rank: 'A', mods: [{ acronym: 'HD' }], statistics: { miss: 2 } });
@@ -9,6 +9,12 @@ test('normalizeScore accepte le format de score osu! v2 moderne', () => {
 
 test('normalizeBeatmapPlaycount lit le compteur officiel osu!', () => {
   assert.deepEqual(normalizeBeatmapPlaycount({ beatmap_id: 42, count: 17 }), { beatmapId: 42, count: 17 });
+});
+
+test('normalizeBeatmapSearch conserve uniquement les difficultés osu! classées', () => {
+  const result = normalizeBeatmapSearch({ beatmapsets: [{ id: 10, artist: 'A', title: 'T', creator: 'M', status: 'ranked', play_count: 99, beatmaps: [{ id: 1, mode: 'osu', status: 'ranked', difficulty_rating: 4.8, bpm: 180, total_length: 120, version: 'Insane' }, { id: 2, mode: 'mania', status: 'ranked', difficulty_rating: 4.8 }] }] });
+  assert.equal(result.length, 1);
+  assert.deepEqual(result[0], { id: 1, setId: 10, artist: 'A', title: 'T', creator: 'M', version: 'Insane', stars: 4.8, bpm: 180, length: 120, playCount: 99, status: 'ranked', tags: '', mode: 'osu' });
 });
 
 test('createClient lie les identifiants aux méthodes osu!', async () => {

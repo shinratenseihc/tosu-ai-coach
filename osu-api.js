@@ -13,6 +13,7 @@ let cachedTokenKey = '';
 const mostPlayedCache = new Map();
 const beatmapProfileCache = new Map();
 const commentCache = new Map();
+const recommendationCache = new Map();
 const MOST_PLAYED_CACHE_MS = 5 * 60 * 1000;
 
 function timedFetch(url, options = {}) {
@@ -140,6 +141,31 @@ async function fetchUserMostPlayed(clientId, clientSecret, userId, limit = 100) 
   return items;
 }
 
+function normalizeBeatmapSearch(data) {
+  return (data?.beatmapsets || []).flatMap(set => (set.beatmaps || []).map(map => ({
+    id: Number(map.id || 0), setId: Number(set.id || map.beatmapset_id || 0),
+    artist: String(set.artist_unicode || set.artist || ''), title: String(set.title_unicode || set.title || ''), creator: String(set.creator || ''), version: String(map.version || ''),
+    stars: Number(map.difficulty_rating || 0), bpm: Number(map.bpm || set.bpm || 0), length: Number(map.total_length || 0), playCount: Number(set.play_count || 0),
+    status: String(map.status || set.status || ''), tags: String(set.tags || ''), mode: String(map.mode || (Number(map.mode_int) === 0 ? 'osu' : '')),
+  }))).filter(map => map.id && map.setId && map.mode === 'osu' && ['ranked', 'approved'].includes(map.status));
+}
+
+async function searchRankedBeatmaps(clientId, clientSecret, minStars, maxStars) {
+  const min = Math.max(0, Number(minStars) || 4);
+  const max = Math.max(min, Number(maxStars) || 5.5);
+  const cacheKey = `${min.toFixed(2)}:${max.toFixed(2)}`;
+  const cached = recommendationCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < 10 * 60 * 1000) return cached.items;
+  const token = await getToken(clientId, clientSecret);
+  const params = new URLSearchParams({ m: '0', s: 'ranked', sort: 'plays_desc', q: `stars>=${min.toFixed(2)} stars<=${max.toFixed(2)}` });
+  const response = await timedFetch(`${API_BASE}/beatmapsets/search?${params}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+  if (response.status === 401) { clearTokenCache(); throw new Error('token osu! expiré ou révoqué, réessaie'); }
+  if (!response.ok) throw new Error(`osu! recherche de beatmaps HTTP ${response.status}`);
+  const items = normalizeBeatmapSearch(await response.json());
+  recommendationCache.set(cacheKey, { fetchedAt: Date.now(), items });
+  return items;
+}
+
 function createClient({ clientId, clientSecret }) {
   return {
     fetchUser: username => fetchUser(clientId, clientSecret, username),
@@ -147,7 +173,8 @@ function createClient({ clientId, clientSecret }) {
     fetchUserMostPlayed: (userId, limit) => fetchUserMostPlayed(clientId, clientSecret, userId, limit),
     fetchBeatmapsetComments: beatmapsetId => fetchBeatmapsetComments(clientId, clientSecret, beatmapsetId),
     fetchBeatmapFailProfile: beatmapId => fetchBeatmapFailProfile(clientId, clientSecret, beatmapId),
+    searchRankedBeatmaps: (minStars, maxStars) => searchRankedBeatmaps(clientId, clientSecret, minStars, maxStars),
   };
 }
 
-module.exports = { createClient, getToken, fetchUser, fetchUserBeatmapScores, fetchUserMostPlayed, fetchBeatmapFailProfile, fetchBeatmapsetComments, normalizeScore, normalizeBeatmapPlaycount, clearTokenCache };
+module.exports = { createClient, getToken, fetchUser, fetchUserBeatmapScores, fetchUserMostPlayed, fetchBeatmapFailProfile, fetchBeatmapsetComments, searchRankedBeatmaps, normalizeBeatmapSearch, normalizeScore, normalizeBeatmapPlaycount, clearTokenCache };

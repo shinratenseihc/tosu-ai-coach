@@ -46,6 +46,18 @@ Quand une map est sélectionnée, le coach interroge la liste publique des 100 b
 
 Ce compteur osu! et les tentatives de la session sont deux informations différentes. Une simple sélection de map n’ajoute aucune tentative.
 
+## Recommandations de nouvelles maps
+
+L’onglet **Découvertes** reste inactif tant que le consentement **Recommandations en ligne** n’est pas coché dans le profil joueur. Une fois activé, le coach :
+
+- cherche uniquement des beatmaps osu! classées via l’API officielle ;
+- respecte les bornes d’étoiles confortables configurées ;
+- exclut les difficultés présentes dans l’historique local et dans les 100 maps les plus jouées du profil ;
+- utilise uniquement des critères observables comme le BPM, la durée et les tags explicites pour expliquer une recommandation ;
+- conserve le résultat en cache pendant dix minutes.
+
+Le coach ne télécharge et n’installe aucune map automatiquement. Chaque proposition ouvre sa page officielle osu! pour laisser le choix au joueur.
+
 ## Quel rank est utilisé ?
 
 - Si le champ **Classement / région** de ton profil est renseigné (par exemple `Suisse`), c'est ton **rank pays** qui met à jour le « rank actuel ».
