@@ -7,6 +7,7 @@ twitchCard.innerHTML = `<h3>Sortie du coach</h3>
   <div class="grid">
     <label>Destination<select name="output_destination"><option value="overlay">Fenêtre TOSU</option><option value="twitch">Chat Twitch</option></select></label>
     <label>Chaîne cible<input name="twitch_channel" maxlength="25" placeholder="automatique après connexion"></label>
+    <label class="check"><input name="twitch_natural_messages" type="checkbox" checked> Messages naturels — le compte Twitch sert déjà de nom, sans préfixe du coach</label>
   </div>
   <p id="destinationNotice" class="destination-notice"></p>
   <div class="save-row">
@@ -35,6 +36,7 @@ async function loadTwitchSettings() {
   profileForm.elements.output_destination.value = cfg.output_destination || 'overlay';
   updateDestinationNotice();
   profileForm.elements.twitch_channel.value = cfg.twitch_channel || '';
+  profileForm.elements.twitch_natural_messages.checked = cfg.twitch_natural_messages !== false;
   document.getElementById('twitchStatus').textContent = auth.message || 'Non connecté à Twitch';
   document.getElementById('twitchConnectButton').textContent = auth.state === 'authorized' ? 'Reconnecter Twitch' : 'Se connecter avec Twitch';
   document.getElementById('twitchDisconnectButton').hidden = !cfg.twitch_connected;
@@ -60,6 +62,7 @@ profileForm.onsubmit = async event => {
     body: JSON.stringify({
       output_destination: profileForm.elements.output_destination.value,
       twitch_channel: profileForm.elements.twitch_channel.value,
+      twitch_natural_messages: profileForm.elements.twitch_natural_messages.checked,
     }),
   });
   await loadTwitchSettings();

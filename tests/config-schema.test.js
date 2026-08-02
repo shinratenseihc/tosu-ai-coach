@@ -28,10 +28,11 @@ test('validateConfig rejette un client_id non numérique', () => {
 });
 
 test('validateConfig accepte la sortie Twitch et conserve un token vide', () => {
-  const result = validateConfig({ output_destination: 'twitch', twitch_channel: '#Ma_Chaine', twitch_oauth_token: '' }, current());
+  const result = validateConfig({ output_destination: 'twitch', twitch_channel: '#Ma_Chaine', twitch_oauth_token: '', twitch_natural_messages: true }, current());
   assert.equal(result.output_destination, 'twitch');
   assert.equal(result.twitch_channel, 'ma_chaine');
   assert.equal(result.twitch_oauth_token, 'twitch-secret');
+  assert.equal(result.twitch_natural_messages, true);
 });
 
 test('validateConfig préserve les champs absents lors d’une mise à jour partielle', () => {

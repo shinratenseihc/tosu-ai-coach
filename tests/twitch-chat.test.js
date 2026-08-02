@@ -75,7 +75,7 @@ test('le Roast sanglant reste dans un seul message Twitch', async () => {
   chat.disconnect();
 });
 
-test('se connecte, répond au PING et publie un conseil une seule fois', async () => {
+test('se connecte, répond au PING et publie un message naturel une seule fois', async () => {
   const transport = fakeTls();
   const config = { output_destination: 'twitch', twitch_username: 'coachbot', twitch_channel: 'streamer', twitch_oauth_token: 'secret', coach_name: 'Coach' };
   const chat = createTwitchChat({ getConfig: () => config, tlsImpl: transport, reconnectDelay: 10 });
@@ -88,6 +88,18 @@ test('se connecte, répond au PING et publie un conseil une seule fois', async (
   assert.ok(transport.writes.includes('PASS oauth:secret\r\nNICK coachbot\r\nJOIN #streamer\r\n'));
   assert.ok(transport.writes.includes('PONG :tmi.twitch.tv\r\n'));
   assert.equal(transport.writes.filter(line => line.includes('PRIVMSG')).length, 1);
+  assert.ok(transport.writes.includes('PRIVMSG #streamer :Bien joué !\r\n'));
+  chat.disconnect();
+});
+
+test('peut conserver le préfixe du coach si les messages naturels sont désactivés', async () => {
+  const transport = fakeTls();
+  const config = { output_destination: 'twitch', twitch_natural_messages: false, twitch_username: 'coachbot', twitch_channel: 'streamer', twitch_oauth_token: 'secret', coach_name: 'Coach' };
+  const chat = createTwitchChat({ getConfig: () => config, tlsImpl: transport });
+  chat.connect();
+  await new Promise(resolve => process.nextTick(resolve));
+  transport.socket.emit('data', ':server 366 coachbot #streamer :End\r\n');
+  chat.publish({ status: 'ready', report: 'Bien joué !', updatedAt: 43 });
   assert.ok(transport.writes.includes('PRIVMSG #streamer :Coach: Bien joué !\r\n'));
   chat.disconnect();
 });
