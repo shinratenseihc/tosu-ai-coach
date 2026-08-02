@@ -553,6 +553,14 @@ const server = createCoachServer({
     if (Date.now() - dashboardLastSeenAt >= 12000) log('Dashboard actif : heartbeat reçu');
     dashboardLastSeenAt = Date.now();
   },
+  getDiagnostics: () => ({
+    service: 'online',
+    tosu: gameMonitor.tosuStatus(),
+    osu: gameStatus,
+    providers: { claude: Boolean(aiProviders.paths.claude), codex: Boolean(aiProviders.paths.codex) },
+    twitch: twitchChat.status(),
+    outputDestination: config().output_destination || 'overlay',
+  }),
   getTwitchStatus: twitchChat.status,
   testTwitch: twitchChat.testMessage,
   startTwitchAuth: twitchAuth.start,
