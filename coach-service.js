@@ -258,7 +258,8 @@ async function syncOsuProfile() {
   return { ...profile, appliedRank: rank, progress };
 }
 
-function profileProgressSummary(progress) {
+function profileProgressSummary(progress, personality = 'balanced') {
+  if (personality === 'sarcastic') return '';
   const parts = [];
   if (Number(progress?.ppGain) >= 0.05) parts.push(`+${Number(progress.ppGain).toFixed(1)}pp au total`);
   if (Number(progress?.globalRankGain) > 0) parts.push(`${Number(progress.globalRankGain)} place${Number(progress.globalRankGain) > 1 ? 's' : ''} gagnée${Number(progress.globalRankGain) > 1 ? 's' : ''} au classement global`);
@@ -419,7 +420,7 @@ async function analyze(data, completion = 'finished') {
     if (completion === 'finished' && osuIntegrationReady()) {
       setTimeout(() => syncOsuProfile().then(profile => {
         if (generation !== analysisGeneration) return;
-        const celebration = profileProgressSummary(profile.progress);
+        const celebration = profileProgressSummary(profile.progress, config().personality);
         if (!celebration) return;
         const current = coachState.get();
         coachState.applyIfCurrent({ beatmapId: record.beatmapId }, { report: clampReport(`${current.report}${celebration}`, reportLimit(config())), visibleUntil: displayDeadline() });

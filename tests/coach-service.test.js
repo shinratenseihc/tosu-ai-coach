@@ -201,6 +201,10 @@ test('les petits gains de PP et de classement sont célébrés', () => {
   assert.match(profileProgressSummary({ ppGain: 1, globalRankGain: 3, countryRankGain: 0 }), /1\.0pp.*3 places/);
 });
 
+test('le Roast sanglant ne publie pas une seconde félicitation de classement', () => {
+  assert.equal(profileProgressSummary({ ppGain: 1, globalRankGain: 3, countryRankGain: 1 }, 'sarcastic'), '');
+});
+
 test('warmupRecommendations propose trois maps uniques dans la zone confort', () => {
   const records = [4.5, 4.8, 5.15, 5.8].map((stars, index) => completed({ beatmapId: index + 1, setId: 100 + index, stars, score: 1000 + index, artist: 'A', title: `Map ${index}`, difficulty: 'Insane', bpm: 180 }));
   const maps = warmupRecommendations(records, { comfortableStarsMin: 4.5, comfortableStarsMax: 5.2 });
