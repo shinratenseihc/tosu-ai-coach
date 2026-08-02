@@ -14,6 +14,7 @@ async function withServer(run) {
     getState: () => state, setState: next => { state = next; }, getGameStatus: () => 'online',
     resolveLanguage: () => 'fr', getHistory: () => [], instantSummary: () => '',
     analyzeCurrent: () => {}, dashboardHeartbeat: () => {},
+    getDiagnostics: () => ({ service: 'online', tosu: 'connected', osu: 'online', providers: { claude: true, codex: true }, twitch: { state: 'connected' }, outputDestination: 'twitch' }),
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${server.address().port}`;
@@ -52,6 +53,14 @@ test('GET /state reste lisible depuis une origine externe', async () => {
     const response = await fetch(`${url}/state`, { headers: { Origin: 'https://example.test' } });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  });
+});
+
+test('GET /api/diagnostics expose uniquement les états utiles', async () => {
+  await withServer(async url => {
+    const response = await fetch(`${url}/api/diagnostics`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { service: 'online', tosu: 'connected', osu: 'online', providers: { claude: true, codex: true }, twitch: { state: 'connected' }, outputDestination: 'twitch' });
   });
 });
 

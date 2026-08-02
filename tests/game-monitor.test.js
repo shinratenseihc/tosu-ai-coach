@@ -50,3 +50,23 @@ test('quitter une map déclenche un abandon sans résultat', () => {
   monitor.processTosuData({ state: { name: 'menu' }, beatmap: { id: 9 } });
   assert.deepEqual(events, ['start', 'abandon']);
 });
+
+test('le diagnostic TOSU suit les succès et les échecs répétés du polling', async () => {
+  let poll;
+  let succeeds = true;
+  const monitor = createGameMonitor({
+    platform: 'linux',
+    getTosuUrl: () => 'http://tosu.test/json/v2',
+    fetchImpl: async () => {
+      if (!succeeds) throw new Error('offline');
+      return { ok: true, json: async () => ({ state: { name: 'menu' } }) };
+    },
+    setIntervalImpl: callback => { poll = callback; },
+  });
+  monitor.pollTosu();
+  await poll();
+  assert.equal(monitor.tosuStatus(), 'connected');
+  succeeds = false;
+  for (let attempt = 0; attempt < 6; attempt++) await poll();
+  assert.equal(monitor.tosuStatus(), 'disconnected');
+});

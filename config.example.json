@@ -8,6 +8,7 @@
   "twitch_channel": "",
   "twitch_oauth_token": "",
   "twitch_refresh_token": "",
+  "twitch_natural_messages": true,
   "personality": "balanced",
   "display_mode": "timed",
   "display_seconds": 20,
