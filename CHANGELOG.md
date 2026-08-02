@@ -12,6 +12,7 @@ Les changements importants de TOSU AI Coach sont documentés ici.
 - Export et import portables des statistiques, de la progression et des réglages non secrets.
 - Sauvegarde automatique des données actuelles avant chaque import.
 - Personnalité Pote équilibré désormais sarcastique par paliers d’accuracy : léger dès 95%, plus mordant entre 90% et 95%, full force sous 90%, avec reconnaissance humoristique des gains de PP.
+- Intensité du Pote équilibré adaptée au gain de PP par paliers ; au-delà de +50 PP, il célèbre le run comme un pote complètement surexcité.
 
 ## 0.4.0 — 2026-07-30
 

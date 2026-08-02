@@ -34,6 +34,11 @@ test('instantSummary applique les trois niveaux sarcastiques du pote équilibré
   assert.match(instantSummary({ ...base, accuracy: 89.99 }, null, 0, 'balanced'), /sécurité enfant du roast/);
 });
 
+test('instantSummary devient surexcité au-dessus de 50 PP gagnés', () => {
+  const current = { completion: 'finished', accuracy: 97, misses: 0, combo: 200, maxCombo: 200, score: 2000, pp: 151, timing: { average: 0 } };
+  assert.match(instantSummary(current, { accuracy: 95, misses: 1, score: 1000, pp: 100 }, 0, 'balanced'), /51\.0pp D’UN COUP.*beaucoup trop fier/);
+});
+
 test('selectedMapSummary varie les découvertes et retire l’ancienne blague', () => {
   const first = selectedMapSummary({ beatmapId: 9, timestamp: '2026-07-21T12:00:00Z', totalAttempts: 0 }, 'training_companion');
   const second = selectedMapSummary({ beatmapId: 10, timestamp: '2026-07-21T12:00:01Z', totalAttempts: 0 }, 'training_companion');
